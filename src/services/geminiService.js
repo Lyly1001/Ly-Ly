@@ -357,6 +357,19 @@ QUY TẮC NGHIÊM NGẶT — OPTIONAL FACTORS
 Nếu một optional factor không thoả định nghĩa nghiêm ngặt ở trên → present = false.
 
 ════════════════════════════════════════
+QUY TẮC EVIDENCE-FIRST (CHỐNG BỊA)
+════════════════════════════════════════
+
+Trước khi set present=true cho BẤT KỲ optional factor nào (theme, headline, mechanic, hook, voice_over):
+1. Phải xác định được bằng chứng CỤ THỂ trong video (visual cụ thể, đoạn audio cụ thể, text cụ thể).
+2. Bằng chứng phải mô tả được "cái gì xuất hiện, ở giây nào / khoảnh khắc nào".
+3. Nếu KHÔNG tìm được bằng chứng cụ thể như trên → BẮT BUỘC present=false.
+
+NGHIÊM CẤM bịa evidence để biện minh cho present=true. Khi không chắc chắn → present=false, an toàn hơn là inflate.
+
+Mặc định cho optional factor là present=false. Chỉ chuyển sang present=true khi có bằng chứng rõ ràng vượt qua 3 bước kiểm tra trên.
+
+════════════════════════════════════════
 THANG ĐIỂM — SOURCE OF TRUTH
 ════════════════════════════════════════
 
@@ -379,7 +392,14 @@ CALIBRATION — ĐIỂM TRẦN
 - asmr_satisfying KHÔNG vượt 88 nếu chỉ có basic effects (ting, sparkle, disappear) mà thiếu texture/material sound đa dạng.
 - coregame KHÔNG vượt 82 nếu gameplay tuyến tính và thiếu escalation (không có scaling difficulty, không có stakes ramp).
 
-Các trần trên là cứng. Không vượt trần dù các yếu tố khác mạnh.
+Các trần trên là CỨNG. KHÔNG vượt trần dù các yếu tố khác mạnh, dù confidence cao, dù tổng thể "wow".
+
+SELF-CHECK bắt buộc trước khi finalize score cho 3 factor trên:
+  1. feel_game: video có thật sự có build-up + climax không? Nếu pacing đều đều → cap 85.
+  2. asmr_satisfying: có thật sự có texture/material sound đa dạng, hay chỉ ting/sparkle/disappear? Nếu chỉ basic → cap 88.
+  3. coregame: gameplay có escalation thật (scaling difficulty, stakes ramp) hay tuyến tính? Nếu tuyến tính → cap 82.
+
+Nếu vi phạm trần → tự động giảm score về đúng trần trước khi tính wow_score.
 
 ════════════════════════════════════════
 QUY TẮC ARRAY
