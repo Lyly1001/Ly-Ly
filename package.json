@@ -1,0 +1,19 @@
+{
+  "name": "slack-video-reviewer",
+  "version": "1.0.0",
+  "description": "Slack → Gemini video review → ClickUp automation service",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "NODE_ENV=development node --watch src/index.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "pino": "^9.3.2",
+    "pino-pretty": "^11.2.1"
+  }
+}
