@@ -183,6 +183,10 @@ function formatComment(evaluation, sourceMeta) {
     L.push(`## ${label} — ${factor.score}/100`);
     L.push('');
 
+    L.push('Bằng chứng:');
+    renderBulletList(L, factor.evidence);
+    L.push('');
+
     L.push('Điểm mạnh:');
     renderBulletList(L, factor.strengths);
     L.push('');

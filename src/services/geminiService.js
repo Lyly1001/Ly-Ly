@@ -142,6 +142,7 @@ export async function waitForGeminiFile(fileName) {
  * @typedef {object} FactorDetail
  * @property {boolean}  present
  * @property {number}   score           0-100; must be 0 when present=false
+ * @property {string[]} evidence        concrete observations; required when present=true, [] when present=false
  * @property {string[]} strengths
  * @property {string[]} weaknesses
  * @property {string[]} suggested_edits
@@ -312,6 +313,7 @@ JSON SCHEMA BẮT BUỘC
 FactorDetail = {
   "present": <true|false>,
   "score": <số nguyên 0-100>,
+  "evidence": ["<bằng chứng cụ thể quan sát được trong video>", ...],
   "strengths": ["<điểm mạnh>", ...],
   "weaknesses": ["<điểm yếu>", ...],
   "suggested_edits": ["<gợi ý cụ thể>", ...]
@@ -321,12 +323,12 @@ FactorDetail = {
 QUY TẮC PRESENT / ABSENT
 ════════════════════════════════════════
 
-REQUIRED — luôn present = true, bắt buộc chấm điểm:
+REQUIRED — luôn present = true, bắt buộc chấm điểm và BẮT BUỘC có evidence:
   - feel_game
   - asmr_satisfying
   - coregame
 
-OPTIONAL — chỉ present = true khi thật sự xuất hiện rõ ràng:
+OPTIONAL — chỉ present = true khi thật sự xuất hiện rõ ràng, và khi present=true thì BẮT BUỘC có evidence:
   - theme
   - headline
   - mechanic
@@ -334,7 +336,7 @@ OPTIONAL — chỉ present = true khi thật sự xuất hiện rõ ràng:
   - voice_over
 
 Nếu optional factor KHÔNG xuất hiện:
-  → present = false, score = 0, strengths = [], weaknesses = [], suggested_edits = []
+  → present = false, score = 0, evidence = [], strengths = [], weaknesses = [], suggested_edits = []
 
 KHÔNG suy diễn. Ví dụ:
   - Không có lời nói / voice-over          → voice_over: present=false, score=0
@@ -342,6 +344,17 @@ KHÔNG suy diễn. Ví dụ:
   - Không có mechanic bổ trợ (progression, limited slot, unlock, fail recovery...) → mechanic: present=false
   - 3 giây đầu không có tension/hook rõ   → hook: present=false hoặc score thấp
   - Không có visual theme / color palette nhất quán → theme: present=false
+
+════════════════════════════════════════
+QUY TẮC NGHIÊM NGẶT — OPTIONAL FACTORS
+════════════════════════════════════════
+
+- mechanic: CHỈ tính supporting mechanic (progression, limited slot, unlock, fail recovery, combo, scaling...). KHÔNG tính core gameplay làm mechanic.
+- hook: CHỈ tính hook THẬT trong 3 giây đầu (tension, mystery, twist, shock, fail-state mở đầu). KHÔNG tính opening gameplay bình thường là hook.
+- voice_over: CHỈ tính lời nói (spoken voice của người/nhân vật). KHÔNG tính BGM, SFX, hay text praise là voice_over.
+- headline: CHỈ tính text overlay THẬT (tagline, claim, CTA, big-text statement). KHÔNG tính UI labels, score numbers, hay praise text ("Wow!", "Nice!") là headline.
+
+Nếu một optional factor không thoả định nghĩa nghiêm ngặt ở trên → present = false.
 
 ════════════════════════════════════════
 THANG ĐIỂM — SOURCE OF TRUTH
@@ -359,13 +372,27 @@ Nếu feel + ASMR mạnh, dopamine cao → có thể Pass dù thiếu headline/V
 Nếu gameplay khó hiểu, feel/ASMR yếu → KHÔNG score cao dù theme đẹp.
 
 ════════════════════════════════════════
+CALIBRATION — ĐIỂM TRẦN
+════════════════════════════════════════
+
+- feel_game KHÔNG vượt 85 nếu pacing phẳng (thiếu build-up, thiếu climax, nhịp đều đều suốt video).
+- asmr_satisfying KHÔNG vượt 88 nếu chỉ có basic effects (ting, sparkle, disappear) mà thiếu texture/material sound đa dạng.
+- coregame KHÔNG vượt 82 nếu gameplay tuyến tính và thiếu escalation (không có scaling difficulty, không có stakes ramp).
+
+Các trần trên là cứng. Không vượt trần dù các yếu tố khác mạnh.
+
+════════════════════════════════════════
 QUY TẮC ARRAY
 ════════════════════════════════════════
 
 Factor present=true:
-- tối đa 2 strengths
-- tối đa 2 weaknesses
-- tối đa 2 suggested_edits
+- BẮT BUỘC 1 evidence (không để rỗng)
+- tối đa 1 strength
+- tối đa 1 weakness
+- tối đa 1 suggested_edit
+
+Factor present=false:
+- evidence = [], strengths = [], weaknesses = [], suggested_edits = []
 
 Mỗi item:
 - ngắn
@@ -474,7 +501,7 @@ function parseEvaluation(rawText) {
         if (f.score !== 0)
           errors.push(`factor_scores.${key}: present=false but score=${f.score} (must be 0)`);
 
-        for (const arr of ['strengths', 'weaknesses', 'suggested_edits']) {
+        for (const arr of ['evidence', 'strengths', 'weaknesses', 'suggested_edits']) {
           if (!Array.isArray(f[arr])) {
             errors.push(`factor_scores.${key}.${arr} must be an array`);
           } else if (f[arr].length > 0) {
@@ -482,10 +509,14 @@ function parseEvaluation(rawText) {
           }
         }
       } else {
-        // Present factor: arrays must exist (contents are Gemini's discretion)
-        for (const arr of ['strengths', 'weaknesses', 'suggested_edits']) {
-          if (!Array.isArray(f[arr]))
+        // Present factor: arrays must exist; evidence must be non-empty
+        for (const arr of ['evidence', 'strengths', 'weaknesses', 'suggested_edits']) {
+          if (!Array.isArray(f[arr])) {
             errors.push(`factor_scores.${key}.${arr} must be an array`);
+          }
+        }
+        if (Array.isArray(f.evidence) && f.evidence.length === 0) {
+          errors.push(`factor_scores.${key}.evidence must be non-empty when present=true`);
         }
       }
     }
