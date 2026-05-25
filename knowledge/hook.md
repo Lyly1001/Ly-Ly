@@ -13,7 +13,7 @@ Hook mạnh phải:
 ## Core Rule
 
 Gameplay phải xuất hiện:
-- trong 1-3 giây đầu
+- trong 1-5 giây đầu
 
 Không:
 - intro logo dài
@@ -128,8 +128,8 @@ Mục tiêu:
 - tăng install intent vì user thấy game không lặp lại một màn duy nhất
 
 Dấu hiệu hook show map tốt:
-- 3-5 map/level/theme card hiện rõ trong 1-3 giây đầu
-- mỗi map có visual khác biệt dễ nhận ra
+- 3-5 map/level/theme card/icon hình ảnh thể hiện map hiện rõ trong 1-3 giây đầu
+- mỗi map/icon thể hiện map có visual khác biệt dễ nhận ra
 - gameplay hoặc preview level nằm trong từng card/map
 - bố cục đơn giản, không quá nhiều chi tiết nhỏ
 - người xem hiểu rằng “game này có nhiều màn/chủ đề để khám phá”
@@ -150,6 +150,7 @@ Show Map Hook không cần:
 
 Ví dụ tốt:
 - Choose your next map
+- Choose Level
 - Which map would you play first?
 - Unlock Busan, Summer Korea, Halloween and Xmas levels
 - Every map has a new puzzle challenge

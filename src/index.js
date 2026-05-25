@@ -1,17 +1,17 @@
 /**
- * Slack Video Reviewer Service
- * Receives Slack Events, downloads video, scores with Gemini, posts result to ClickUp.
+ * ClickUp Video Reviewer Service
+ * Receives ClickUp webhooks, downloads video attachment from the task,
+ * scores with Gemini, then posts the wow score + detailed comment back to the same task.
  */
 
 import express from 'express';
-import { handleSlackEvent } from './handlers/slackHandler.js';
-import { verifySlackSignature } from './middleware/slackVerify.js';
+import { handleClickUpEvent } from './handlers/clickupWebhookHandler.js';
 import { logger } from './utils/logger.js';
 
 const app = express();
 const PORT = process.env.PORT || 8080;
 
-// Parse raw body first (needed for Slack signature verification)
+// Capture raw body — used for ClickUp HMAC signature verification (CLICKUP_WEBHOOK_SECRET).
 app.use(express.json({
   verify: (req, _res, buf) => {
     req.rawBody = buf;
@@ -21,8 +21,8 @@ app.use(express.json({
 // Health check for Cloud Run
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
-// Slack Events API endpoint
-app.post('/slack/events', verifySlackSignature, handleSlackEvent);
+// ClickUp Webhook endpoint — signature verified inside the handler when CLICKUP_WEBHOOK_SECRET is set
+app.post('/clickup/events', handleClickUpEvent);
 
 // Global error handler
 app.use((err, req, res, _next) => {

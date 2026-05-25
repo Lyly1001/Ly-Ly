@@ -57,7 +57,7 @@ export async function setClickUpCustomField(taskId, wowScore) {
  *
  * @param {string} taskId
  * @param {import('./geminiService.js').EvaluationResult} evaluation
- * @param {{ slackChannel?: string, slackTs?: string, slackFileId?: string, messageText?: string }} sourceMeta
+ * @param {{ clickupTaskId?: string, clickupAttachmentId?: string, clickupFileName?: string, source?: 'clickup' }} sourceMeta
  */
 export async function createClickUpComment(taskId, evaluation, sourceMeta) {
   const token       = process.env.CLICKUP_API_TOKEN;
@@ -96,7 +96,7 @@ export async function createClickUpComment(taskId, evaluation, sourceMeta) {
  *   Source
  *
  * @param {import('./geminiService.js').EvaluationResult} evaluation
- * @param {{ slackChannel?: string, slackTs?: string, slackFileId?: string, messageText?: string }} sourceMeta
+ * @param {{ clickupTaskId?: string, clickupAttachmentId?: string, clickupFileName?: string, source?: 'clickup' }} sourceMeta
  * @returns {string}
  */
 function formatComment(evaluation, sourceMeta) {
@@ -115,10 +115,10 @@ function formatComment(evaluation, sourceMeta) {
     confidence,
   } = evaluation;
 
-  const { slackChannel, slackTs, slackFileId, messageText } = sourceMeta;
+  const { clickupTaskId, clickupAttachmentId, clickupFileName } = sourceMeta || {};
 
-  // Detect version tag in message (e.g. "v2", "Version 3", "ver1.2")
-  const versionMatch = messageText?.match(/\b(?:v|ver(?:sion)?\s*)(\d+(?:\.\d+)?)\b/i);
+  // Detect version tag in the attachment file name (e.g. "video_v2.mp4", "Game_ver3.mov")
+  const versionMatch = clickupFileName?.match(/\b(?:v|ver(?:sion)?\s*)(\d+(?:\.\d+)?)\b/i);
   const version      = versionMatch ? `v${versionMatch[1]}` : null;
 
   // Decision badge
@@ -203,9 +203,9 @@ function formatComment(evaluation, sourceMeta) {
   // ── Source ─────────────────────────────────────────────────────────────────
   L.push('---');
   L.push('Nguồn:');
-  if (slackChannel) L.push(`- Kênh Slack: <#${slackChannel}>`);
-  if (slackTs)      L.push(`- Thời điểm: ${slackTs}`);
-  if (slackFileId)  L.push(`- File ID: ${slackFileId}`);
+  if (clickupTaskId)       L.push(`- ClickUp task: ${clickupTaskId}`);
+  if (clickupFileName)     L.push(`- File: ${clickupFileName}`);
+  if (clickupAttachmentId) L.push(`- Attachment ID: ${clickupAttachmentId}`);
   L.push('');
   L.push('_Đánh giá tự động bởi Gemini AI — kết quả mang tính tham khảo._');
 

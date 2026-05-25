@@ -1,8 +1,8 @@
 /**
- * In-memory deduplicator for Slack event IDs and file IDs.
+ * In-memory deduplicator for webhook event IDs and attachment IDs.
  *
- * Slack retries failed events up to 3 times within ~1 minute.
- * We keep processed IDs for 10 minutes to safely ignore retries.
+ * Webhook providers (ClickUp) retry failed events; we keep processed IDs for
+ * 10 minutes to safely ignore retries.
  *
  * Memory footprint: ~200 bytes per entry × 20 events/day = negligible.
  * For multi-instance deployments, swap this for Redis or Cloud Memorystore.
