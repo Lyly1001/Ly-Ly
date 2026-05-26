@@ -22,7 +22,7 @@ const POLL_INTERVAL_MS  = 5000;
 const POLL_MAX_ATTEMPTS = 60; // up to 5 minutes
 
 /** Maximum characters from all knowledge files combined. */
-const KNOWLEDGE_BUDGET = 35_000;
+const KNOWLEDGE_BUDGET = 40_000;
 
 /**
  * Ordered list of knowledge files.
@@ -33,6 +33,7 @@ const KNOWLEDGE_FILES = [
   { section: 'WOW CONCEPT KNOWLEDGE',       file: 'knowledge/wowConcept.md'           },
   { section: 'GAME FEEL KNOWLEDGE',         file: 'knowledge/gameFeel.md'             },
   { section: 'SATISFYING / ASMR KNOWLEDGE', file: 'knowledge/satisfyingAsmr.md'       },
+  { section: 'COREGAME KNOWLEDGE',          file: 'knowledge/coregame.md'             },
   { section: 'THEME KNOWLEDGE',             file: 'knowledge/theme.md'                },
   { section: 'HEADLINE KNOWLEDGE',          file: 'knowledge/headline.md'             },
   { section: 'HOOK KNOWLEDGE',              file: 'knowledge/hook.md'                 },
@@ -739,27 +740,42 @@ Pattern cho mỗi factor:
     - chỉ ting / sparkle / disappear
 
 ▸ COREGAME
-  QUAN TRỌNG: Coregame đánh giá CLARITY / COMPREHENSION — viewer có HIỂU được core gameplay loop hay không. KHÔNG đánh giá độ khó, chiều sâu chiến thuật, escalation ở coregame — những thứ đó thuộc FEEL_GAME.
+  QUAN TRỌNG: Coregame đánh giá CLARITY / COMPREHENSION — viewer có HIỂU được core gameplay loop hay không. KHÔNG đánh giá độ khó, chiều sâu chiến thuật, escalation — những thứ đó thuộc FEEL_GAME.
 
-  ≥ 80 only if coregame is CLEAR because:
-    - viewer hiểu được core gameplay loop trong vài giây đầu
-    - cách player tương tác rõ ràng (tap / drag / swipe / sort / match / aim ...)
-    - mục tiêu của game readable
-    - gameplay không bị che bởi UI / decor / VFX
-  must stay below 80 if coregame is UNCLEAR because:
-    - viewer KHÔNG hiểu được core loop trong cả video
-    - tương tác mơ hồ, không rõ player làm gì
-    - mục tiêu không rõ
-    - gameplay bị che / chìm vào background
+  SOURCE OF TRUTH: knowledge/coregame.md (4 câu hỏi user + tier scoring đầy đủ).
 
-  KHÔNG được dùng các lý do sau để hạ điểm coregame (chúng thuộc factor khác):
+  4 CÂU HỎI USER PHẢI TRẢ LỜI ĐƯỢC sau khi xem:
+    1. Player làm gì? (tap / drag / swipe / match / sort / aim / shoot / build ...)
+    2. Mục tiêu là gì? (win condition)
+    3. Thua khi nào? (fail / end condition)
+    4. Loop lặp lại như thế nào? (action → feedback → new state → next action)
+
+  TIER SCORING cho coregame.score (BẮT BUỘC theo bảng dưới — không tự ý gán điểm khác):
+    95-100  EXCEPTIONAL (rare)        — instant readable trong 2s, loop là USP, multiple variations, không cần text, framing xuất sắc
+    85-94   OUTSTANDING               — readable trong 3-4s, full loop ≥ 2 lần, cause-effect rõ, camera focus đúng, loop tự nó hấp dẫn
+    78-84   CLEAR (default zone)      — hiểu sau khi xem hết, action+goal rõ, loop ≥ 1 lần đầy đủ, có thể delay 4-6s
+    70-77   UNDERSTANDABLE BUT SLOW   — phải nhìn kỹ / loop bị che một phần / pacing không cho phép / loop chỉ một phần
+    60-69   PARTIALLY UNCLEAR         — action mơ hồ / goal không rõ / loop quá ngắn / user phải đoán
+    0-59    UNCLEAR                   — không xác định được action/goal/loop, gameplay bị che hoàn toàn
+
+  ANTI-DEFAULT-90 RULE (CỨNG):
+    KHÔNG mặc định coregame = 90 cho mọi video readable. 90+ là EXCEPTIONAL tier, yêu cầu NHIỀU điều kiện đồng thời (instant comprehension + multiple loop iterations + loop tự nó hấp dẫn + framing xuất sắc).
+    Hầu hết ad mobile game đạt 78-85 (tier CLEAR — đây là default landing zone, KHÔNG phải 90).
+    Trước khi cho coregame ≥ 85: phải kể tên được ÍT NHẤT 2 yếu tố BOOST cụ thể (xem coregame.md).
+    Trước khi cho coregame ≥ 95: phải xác nhận loop tự nó là USP — viewer nhìn vào loop là muốn try ngay.
+
+  KHÔNG được dùng các lý do sau để HẠ điểm coregame (chúng thuộc factor khác):
     - "Gameplay tuyến tính / thiếu escalation" → thuộc feel_game
     - "Không show chiều sâu chiến thuật" → thuộc feel_game
     - "Không có scaling difficulty / stakes ramp" → thuộc feel_game
     - "Không có decision-making / tension" → thuộc feel_game
-    - "Production thấp / raw footage" → coregame là CLARITY, không phải POLISH (xem POLISH BASELINE exemption)
+    - "Production thấp / raw footage" → coregame là CLARITY, không phải POLISH
 
-  Tóm lại: chỉ cần core game hiện diện và viewer hiểu được → coregame ≥ 80.
+  KHÔNG được dùng các lý do sau để TĂNG điểm coregame (cross-factor boost):
+    - "Có depth / nhiều mechanic" → thuộc feel_game / mechanic
+    - "Theme đẹp" → thuộc theme
+    - "Hook mạnh" → thuộc hook
+    - "Có juice / dopamine cao" → thuộc feel_game / asmr_satisfying
 
 ▸ THEME
   QUAN TRỌNG #1 — KHÔNG đánh giá CHOICE: Theme choice (food / candy / holiday / fantasy / cute / zen / sci-fi ...) là CREATIVE INTENT của team. KHÔNG được hạ điểm chỉ vì "theme này phổ biến" hay "theme khác hấp dẫn hơn".
