@@ -1,7 +1,7 @@
 {
-  "name": "slack-video-reviewer",
+  "name": "clickup-video-reviewer",
   "version": "1.0.0",
-  "description": "Slack → Gemini video review → ClickUp automation service",
+  "description": "ClickUp → Gemini video review → ClickUp comment automation service",
   "type": "module",
   "main": "src/index.js",
   "engines": {
