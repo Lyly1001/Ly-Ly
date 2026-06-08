@@ -15,7 +15,9 @@ import { logger } from '../utils/logger.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
 
-const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com';
+// Default routes Gemini calls through the ikameglobal core-ai-platform proxy.
+// Override with GEMINI_API_BASE env var when pointing at Google directly or another gateway.
+const GEMINI_API_BASE = process.env.GEMINI_API_BASE || 'https://core-ai-platform.ikameglobal.com/gemini';
 const DEFAULT_MODEL   = 'gemini-2.5-pro';
 
 const POLL_INTERVAL_MS  = 5000;
