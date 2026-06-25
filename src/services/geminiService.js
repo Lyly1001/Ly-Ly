@@ -20,6 +20,27 @@ const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
 const GEMINI_API_BASE = process.env.GEMINI_API_BASE || 'https://core-ai-platform.ikameglobal.com/gemini';
 const DEFAULT_MODEL   = 'gemini-2.5-pro';
 
+// Gateway mode: any base that is NOT Google's direct Files API endpoint.
+// Company gateways (e.g. core-ai-platform) may not support the Files API
+// fileUri flow inside generateContent, which surfaces as HTTP 400
+// INVALID_ARGUMENT. In gateway mode we do NOT rely on the uploaded fileUri;
+// instead we send the video as inline_data base64 directly in generateContent.
+const IS_GOOGLE_DIRECT = GEMINI_API_BASE.includes('generativelanguage.googleapis.com');
+const GATEWAY_MODE     = !IS_GOOGLE_DIRECT;
+
+/**
+ * In-memory store for gateway mode: maps a generated fileName/uri to the
+ * original video buffer. evaluateVideoWithGemini only receives a fileUri, so
+ * this lets it rebuild the inline_data payload. Entries are deleted right
+ * after the buffer is consumed.
+ */
+const gatewayVideoStore = new Map();
+
+/** MB rounded to 2 decimals — for logging only (never logs the bytes). */
+function videoSizeMB(buffer) {
+  return Number((buffer.length / (1024 * 1024)).toFixed(2));
+}
+
 const POLL_INTERVAL_MS  = 5000;
 const POLL_MAX_ATTEMPTS = 60; // up to 5 minutes
 
@@ -95,6 +116,24 @@ const FACTOR_WEIGHTS = {
  * @returns {Promise<{name: string, uri: string, state: string}>}
  */
 export async function uploadToGemini(videoBuffer, displayName, mimeType) {
+  // Gateway mode: skip the Files API upload entirely. Stash the buffer in
+  // memory keyed by a synthetic fileName and return a ready-looking file
+  // object so the existing webhook flow (name -> uri) keeps working.
+  if (GATEWAY_MODE) {
+    const fileName = `files/gw-${Date.now()}-${videoBuffer.length}`;
+    gatewayVideoStore.set(fileName, { buffer: videoBuffer, mimeType });
+    logger.info(
+      {
+        gatewayMode: true,
+        fileName,
+        mimeType,
+        videoSizeMB: videoSizeMB(videoBuffer),
+      },
+      'Gateway mode enabled — storing video in memory for inline_data (skipping Files API upload)',
+    );
+    return { name: fileName, uri: fileName, state: 'ACTIVE' };
+  }
+
   const apiKey    = process.env.GEMINI_API_KEY;
   const uploadUrl = `${GEMINI_API_BASE}/upload/v1beta/files?uploadType=multipart&key=${apiKey}`;
 
@@ -131,6 +170,13 @@ export async function uploadToGemini(videoBuffer, displayName, mimeType) {
  * @returns {Promise<object>}
  */
 export async function waitForGeminiFile(fileName) {
+  // Gateway mode: nothing was uploaded to the Files API, so the buffer is
+  // already in memory and "ready". Return an ACTIVE file immediately.
+  if (GATEWAY_MODE) {
+    logger.debug({ gatewayMode: true, fileName }, 'Gateway mode — file ready immediately (no Files API poll)');
+    return { name: fileName, uri: fileName, state: 'ACTIVE' };
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
 
   for (let attempt = 0; attempt < POLL_MAX_ATTEMPTS; attempt++) {
@@ -196,11 +242,39 @@ export async function evaluateVideoWithGemini(fileUri, mimeType) {
     'Evaluation prompt built',
   );
 
+  // Build the media part. Gateway mode embeds the video bytes inline as
+  // base64 (the Files API fileUri flow can return 400 INVALID_ARGUMENT on the
+  // company gateway). Google direct keeps the original file_uri reference.
+  let mediaPart;
+  let mediaMode;
+
+  if (GATEWAY_MODE) {
+    const stored = gatewayVideoStore.get(fileUri);
+    if (!stored) {
+      throw new Error(`Gateway mode: no stored video buffer for ${fileUri}`);
+    }
+    mediaMode = 'inline_data';
+    mediaPart = { inline_data: { mime_type: mimeType, data: stored.buffer.toString('base64') } };
+    logger.debug(
+      { gatewayMode: true, mediaMode, mimeType, videoSizeMB: videoSizeMB(stored.buffer) },
+      'generateContent using inline_data (gateway mode)',
+    );
+    // Buffer no longer needed once base64-encoded — free memory.
+    gatewayVideoStore.delete(fileUri);
+  } else {
+    mediaMode = 'file_uri';
+    mediaPart = { file_data: { mime_type: mimeType, file_uri: fileUri } };
+    logger.debug(
+      { gatewayMode: false, mediaMode, mimeType },
+      'generateContent using file_uri (Google direct)',
+    );
+  }
+
   const requestBody = {
     contents: [
       {
         parts: [
-          { file_data: { mime_type: mimeType, file_uri: fileUri } },
+          mediaPart,
           { text: prompt },
         ],
       },
@@ -212,7 +286,11 @@ export async function evaluateVideoWithGemini(fileUri, mimeType) {
     },
   };
 
-  const url = `${GEMINI_API_BASE}/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  // Endpoint without the API key, safe to log.
+  const endpoint = `${GEMINI_API_BASE}/v1beta/models/${model}:generateContent`;
+  logger.debug({ gatewayMode: GATEWAY_MODE, endpoint, mediaMode, mimeType }, 'Calling Gemini generateContent');
+
+  const url = `${endpoint}?key=${apiKey}`;
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -221,6 +299,10 @@ export async function evaluateVideoWithGemini(fileUri, mimeType) {
 
   if (!res.ok) {
     const errText = await res.text();
+    logger.error(
+      { status: res.status, endpoint, gatewayMode: GATEWAY_MODE, mediaMode, mimeType, geminiError: errText },
+      'Gemini generateContent error response',
+    );
     throw new Error(`Gemini generateContent failed: HTTP ${res.status} — ${errText}`);
   }
 
